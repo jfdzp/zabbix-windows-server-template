@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<zabbix_export>
+  <version>7.4</version>
+  <template_groups>
+    <template_group>
+      <uuid>7fe3ca87441440d1867fef59373269c8</uuid>
+      <name>Templates/Operating systems</name>
+    </template_group>
+  </template_groups>
+  <templates>
+    <template>
+      <uuid>c45ad616b8204c0ab56d96fc67f0f72b</uuid>
+      <template>Windows Server Base</template>
+      <name>Windows Server Base Monitoring</name>
+      <description>Generic base template for Windows Server monitoring.&#13;
+&#13;
+Monitors: CPU, Memory, Disk volumes (LLD), Windows Update,&#13;
+System uptime, Restarts, Critical events (Event Log)&#13;
+&#13;
+Requirements:&#13;
+- Zabbix Agent 2 installed&#13;
+- Windows Server 2016 / 2019 / 2022</description>
+      <groups>
+        <group>
+          <name>Templates/Operating systems</name>
+        </group>
+      </groups>
+
+      <!-- MACROS -->
+      <macros>
+        <macro>
+          <macro>{$CPU_WARN}</macro>
+          <value>85</value>
+          <description>CPU usage warning threshold (%)</description>
+        </macro>
+        <macro>
+          <macro>{$CPU_CRIT}</macro>
+          <value>95</value>
+          <description>CPU usage critical threshold (%)</description>
+        </macro>
+        <macro>
+          <macro>{$MEM_WARN}</macro>
+          <value>85</value>
+          <description>Memory usage warning threshold (%)</description>
+        </macro>
+        <macro>
+          <macro>{$MEM_CRIT}</macro>
+          <value>95</value>
+          <description>Memory usage critical threshold (%)</description>
+        </macro>
+        <macro>
+          <macro>{$DISK_WARN}</macro>
+          <value>80</value>
+          <description>Disk usage warning threshold (%)</description>
+        </macro>
+        <macro>
+          <macro>{$DISK_CRIT}</macro>
+          <value>90</value>
+          <description>Disk usage critical threshold (%)</description>
+        </macro>
+        <macro>
+          <macro>{$UPDATE_WARN}</macro>
+          <value>1</value>
+          <description>Number of pending updates to trigger warning</description>
+        </macro>
+        <macro>
+          <macro>{$UPTIME_MIN}</macro>
+          <value>600</value>
+          <description>Minimum uptime in seconds for restart detection</description>
+        </macro>
+      </macros>
+
+      <!-- ITEMS -->
+      <items>
+
+        <!-- CPU -->
+        <item>
+          <uuid>b7c8d3b8b3944491b1d899ab161e5ab0</uuid>
+          <name>CPU - Total Utilization</name>
+          <type>ZABBIX_ACTIVE</type>
+          <key>system.cpu.util[,idle]</key>
+          <delay>60s</delay>
+          <units>%</units>
+          <preprocessing>
+            <step>
+              <type>JAVASCRIPT</type>
+              <parameters>
+                <parameter>return 100 - value;</parameter>
+              </parameters>
+            </step>
+          </preprocessing>
+          <description>Total CPU utilization in percent (100 - idle)</description>
+          <tags>
+            <tag><tag>component</tag><value>cpu</value></tag>
+          </tags>
+          <triggers>
+            <trigger>
+              <uuid>a5b3372511c74cb08972d45dc3ab5e25</uuid>
+              <expression>avg(/Windows Server Base/system.cpu.util[,idle],5m)>{$CPU_WARN}</expression>
+              <name>CPU usage above {$CPU_WARN}% on {HOST.NAME}</name>
+              <priority>WARNING</priority>
+            </trigger>
+            <trigger>
+              <uuid>eae1323e2ea345d2964f2eb94db79ffc</uuid>
+              <expression>avg(/Windows Server Base/system.cpu.util[,idle],5m)>{$CPU_CRIT}</expression>
+              <name>CPU usage CRITICAL above {$CPU_CRIT}% on {HOST.NAME}</name>
+              <priority>HIGH</priority>
+            </trigger>
+          </triggers>
+        </item>
+
+        <item>
+          <uuid>a01425de5e5c4566a65dde3b03b1398e</uuid>
+          <name>CPU - Number of CPUs</name>
+          <type>ZABBIX_ACTIVE</type>
+          <key>system.cpu.num</key>
+          <delay>3600s</delay>
+          <description>Number of CPU cores</description>
+          <tags>
+            <tag><tag>component</tag><value>cpu</value></tag>
+          </tags>
+        </item>
+
+        <!-- MEMORY -->
+        <item>
+          <uuid>a1d55a1002e742c790bf10d4ad8da95f</uuid>
+          <name>Memory - Total</name>
+          <type>ZABBIX_ACTIVE</type>
+          <key>vm.memory.size[total]</key>
+          <delay>3600s</delay>
+          <units>B</units>
+          <description>Total RAM in bytes</description>
+          <tags>
+            <tag><tag>component</tag><value>memory</value></tag>
+          </tags>
+        </item>
+
+        <item>
+          <uuid>dc6d58edfa374e3caab2d818d62caceb</uuid>
+          <name>Memory - Available</name>
+          <type>ZABBIX_ACTIVE</type>
+          <key>vm.memory.size[available]</key>
+          <delay>60s</delay>
+          <units>B</units>
+          <description>Available RAM in bytes</description>
+          <tags>
+            <tag><tag>component</tag><value>memory</value></tag>
+          </tags>
+        </item>
+
+        <item>
+          <uuid>b613c8bc0c734d01b76faf51c6194fd6</uuid>
+          <name>Memory - Used %</name>
+          <type>ZABBIX_ACTIVE</type>
+          <key>vm.memory.size[pused]</key>
+          <delay>60s</delay>
+          <units>%</units>
+          <description>Memory usage in percent</description>
+          <tags>
+            <tag><tag>component</tag><value>memory</value></tag>
+          </tags>
+          <triggers>
+            <trigger>
+              <uuid>5a46085851634499bf7b24501d96a37b</uuid>
+              <expression>avg(/Windows Server Base/vm.memory.size[pused],5m)>{$MEM_WARN}</expression>
+              <name>Memory usage above {$MEM_WARN}% on {HOST.NAME}</name>
+              <priority>WARNING</priority>
+            </trigger>
+            <trigger>
+              <uuid>54126d3cbef549b585791cef2ec62f59</uuid>
+              <expression>avg(/Windows Server Base/vm.memory.size[pused],5m)>{$MEM_CRIT}</expression>
+              <name>Memory usage CRITICAL above {$MEM_CRIT}% on {HOST.NAME}</name>
+              <priority>HIGH</priority>
+            </trigger>
+          </triggers>
+        </item>
+
+        <!-- WINDOWS UPDATE -->
+        <item>
+          <uuid>5c30c3e1b4cf4510a71a9c9d78430220</uuid>
+          <name>Windows Update - Pending Updates</name>
+          <type>ZABBIX_ACTIVE</type>
+          <key>windowsupdate.get</key>
+          <delay>3600s</delay>
+          <description>Number of pending Windows updates. Requires Zabbix Agent 2 plugin.</description>
+          <tags>
+            <tag><tag>component</tag><value>update</value></tag>
+          </tags>
+          <triggers>
+            <trigger>
+              <uuid>4010a31d3c664145a4b86ab481b03b6c</uuid>
+              <expression>last(/Windows Server Base/windowsupdate.get)>={$UPDATE_WARN}</expression>
+              <name>Windows Update: {ITEM.VALUE} pending updates on {HOST.NAME}</name>
+              <priority>WARNING</priority>
+            </trigger>
+          </triggers>
+        </item>
+
+        <!-- SYSTEM -->
+        <item>
+          <uuid>fa2a9930e5494f2985ba27648e83b1f0</uuid>
+          <name>System - Uptime</name>
+          <type>ZABBIX_ACTIVE</type>
+          <key>system.uptime</key>
+          <delay>60s</delay>
+          <units>uptime</units>
+          <description>System uptime in seconds</description>
+          <tags>
+            <tag><tag>component</tag><value>system</value></tag>
+          </tags>
+          <triggers>
+            <trigger>
+              <uuid>f1b035feabe24e3cadfde422743b70a4</uuid>
+              <expression>last(/Windows Server Base/system.uptime)&lt;{$UPTIME_MIN}</expression>
+              <name>{HOST.NAME} has been restarted (uptime &lt; 10 min)</name>
+              <priority>WARNING</priority>
+            </trigger>
+          </triggers>
+        </item>
+
+        <item>
+          <uuid>f16cca24894e4b019ff97585898e5ffa</uuid>
+          <name>System - Hostname</name>
+          <type>ZABBIX_ACTIVE</type>
+          <key>system.hostname</key>
+          <delay>3600s</delay>
+          <value_type>CHAR</value_type>
+          <description>Windows hostname</description>
+          <tags>
+            <tag><tag>component</tag><value>system</value></tag>
+          </tags>
+        </item>
+
+        <item>
+          <uuid>5e7d0d1bbf30410eac9a0eeb6c0fcb31</uuid>
+          <name>System - OS Version</name>
+          <type>ZABBIX_ACTIVE</type>
+          <key>system.sw.os</key>
+          <delay>3600s</delay>
+          <value_type>CHAR</value_type>
+          <description>Windows operating system version</description>
+          <tags>
+            <tag><tag>component</tag><value>system</value></tag>
+          </tags>
+        </item>
+
+        <!-- EVENT LOG -->
+        <item>
+          <uuid>25c373747e66490ea6e71ba4f3cb8a9f</uuid>
+          <name>Event Log - System Critical Errors</name>
+          <type>ZABBIX_ACTIVE</type>
+          <key>eventlog[System,,Critical,,,,skip]</key>
+          <delay>60s</delay>
+          <value_type>LOG</value_type>
+          <description>Critical events in Windows System Event Log</description>
+          <tags>
+            <tag><tag>component</tag><value>eventlog</value></tag>
+          </tags>
+          <triggers>
+            <trigger>
+              <uuid>460fe0ccbd9843559aff8783d8da68d3</uuid>
+              <expression>logseverity(/Windows Server Base/eventlog[System,,Critical,,,,skip])>=4</expression>
+              <name>Critical event in System Log on {HOST.NAME}: {ITEM.VALUE}</name>
+              <priority>HIGH</priority>
+            </trigger>
+          </triggers>
+        </item>
+
+        <item>
+          <uuid>932caaee5ffe4e468ba6d05be7ca753e</uuid>
+          <name>Event Log - System Errors</name>
+          <type>ZABBIX_ACTIVE</type>
+          <key>eventlog[System,,Error,,,,skip]</key>
+          <delay>60s</delay>
+          <value_type>LOG</value_type>
+          <description>Error events in Windows System Event Log</description>
+          <tags>
+            <tag><tag>component</tag><value>eventlog</value></tag>
+          </tags>
+          <triggers>
+            <trigger>
+              <uuid>ba21f994f94b4e86b3960da410d91db3</uuid>
+              <expression>logseverity(/Windows Server Base/eventlog[System,,Error,,,,skip])>=3</expression>
+              <name>Error in System Log on {HOST.NAME}: {ITEM.VALUE}</name>
+              <priority>AVERAGE</priority>
+            </trigger>
+          </triggers>
+        </item>
+
+        <item>
+          <uuid>8820398dbf8d40d6948a9c377566fc34</uuid>
+          <name>Event Log - Application Errors</name>
+          <type>ZABBIX_ACTIVE</type>
+          <key>eventlog[Application,,Error,,,,skip]</key>
+          <delay>60s</delay>
+          <value_type>LOG</value_type>
+          <description>Error events in Windows Application Event Log</description>
+          <tags>
+            <tag><tag>component</tag><value>eventlog</value></tag>
+          </tags>
+        </item>
+
+      </items>
+
+      <!-- DISCOVERY RULES (LLD) -->
+      <discovery_rules>
+
+        <!-- LLD: DISK VOLUMES -->
+        <discovery_rule>
+          <uuid>399c266f4a6147cd92644c3a73fa94e0</uuid>
+          <name>Disk Volume Discovery</name>
+          <type>ZABBIX_ACTIVE</type>
+          <key>vfs.fs.discovery</key>
+          <delay>1h</delay>
+          <filter>
+            <evaltype>AND</evaltype>
+            <conditions>
+              <!-- Only local NTFS volumes, excludes CD-ROM and network drives -->
+              <condition>
+                <macro>{#FSTYPE}</macro>
+                <value>NTFS</value>
+                <operator>MATCHES_REGEX</operator>
+                <formulaid>A</formulaid>
+              </condition>
+            </conditions>
+          </filter>
+          <description>Auto-discovers all NTFS volumes</description>
+          <item_prototypes>
+            <item_prototype>
+              <uuid>f8bffa4781704143b00ef2490a008e7d</uuid>
+              <name>Disk [{#FSNAME}]: Space Used %</name>
+              <type>ZABBIX_ACTIVE</type>
+              <key>vfs.fs.size[{#FSNAME},pused]</key>
+              <delay>300s</delay>
+              <units>%</units>
+              <description>Disk usage of volume {#FSNAME} in percent</description>
+              <tags>
+                <tag><tag>component</tag><value>disk</value></tag>
+              </tags>
+            </item_prototype>
+            <item_prototype>
+              <uuid>94225d9fa63044fd88c1dc5d46ea1020</uuid>
+              <name>Disk [{#FSNAME}]: Free Space</name>
+              <type>ZABBIX_ACTIVE</type>
+              <key>vfs.fs.size[{#FSNAME},free]</key>
+              <delay>300s</delay>
+              <units>B</units>
+              <description>Free disk space on volume {#FSNAME} in bytes</description>
+              <tags>
+                <tag><tag>component</tag><value>disk</value></tag>
+              </tags>
+            </item_prototype>
+            <item_prototype>
+              <uuid>635cb972324346b9ade011e324ae2412</uuid>
+              <name>Disk [{#FSNAME}]: Total Space</name>
+              <type>ZABBIX_ACTIVE</type>
+              <key>vfs.fs.size[{#FSNAME},total]</key>
+              <delay>3600s</delay>
+              <units>B</units>
+              <description>Total size of volume {#FSNAME} in bytes</description>
+              <tags>
+                <tag><tag>component</tag><value>disk</value></tag>
+              </tags>
+            </item_prototype>
+          </item_prototypes>
+          <trigger_prototypes>
+            <trigger_prototype>
+              <uuid>cc080cee0b404c3294596094d7b8764e</uuid>
+              <expression>last(/Windows Server Base/vfs.fs.size[{#FSNAME},pused])>{$DISK_WARN}</expression>
+              <name>Disk [{#FSNAME}]: Usage above {$DISK_WARN}% on {HOST.NAME}</name>
+              <priority>WARNING</priority>
+            </trigger_prototype>
+            <trigger_prototype>
+              <uuid>c4a9a6899c464cc88bf1b0fd85460257</uuid>
+              <expression>last(/Windows Server Base/vfs.fs.size[{#FSNAME},pused])>{$DISK_CRIT}</expression>
+              <name>Disk [{#FSNAME}]: CRITICAL above {$DISK_CRIT}% on {HOST.NAME}</name>
+              <priority>HIGH</priority>
+            </trigger_prototype>
+          </trigger_prototypes>
+        </discovery_rule>
+
+      </discovery_rules>
+
+      <!-- VALUE MAPS -->
+      <valuemaps>
+        <valuemap>
+          <uuid>5693d0cb9e6d4141b35c41e2b906c900</uuid>
+          <name>Windows Service State</name>
+          <mappings>
+            <mapping><value>0</value><newvalue>Running</newvalue></mapping>
+            <mapping><value>1</value><newvalue>Paused</newvalue></mapping>
+            <mapping><value>2</value><newvalue>Start Pending</newvalue></mapping>
+            <mapping><value>3</value><newvalue>Pause Pending</newvalue></mapping>
+            <mapping><value>4</value><newvalue>Continue Pending</newvalue></mapping>
+            <mapping><value>5</value><newvalue>Stop Pending</newvalue></mapping>
+            <mapping><value>6</value><newvalue>Stopped</newvalue></mapping>
+            <mapping><value>7</value><newvalue>Unknown</newvalue></mapping>
+          </mappings>
+        </valuemap>
+      </valuemaps>
+
+    </template>
+  </templates>
+</zabbix_export>
